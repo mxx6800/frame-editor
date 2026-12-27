@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0d">
+<title>FRAME — Video Editor Prototype</title>
+<style>
+:root{--bg:#090a0d;--panel:#15171d;--panel2:#20232b;--text:#f4f5f7;--muted:#8d93a1;--accent:#a7f36b;--line:#2b2e37}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2029 0,#090a0d 55%);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+.app{max-width:980px;margin:auto;padding:18px 16px 110px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}.logo{font-size:24px;font-weight:900;letter-spacing:3px}.logo span{color:var(--accent)}.status{font-size:12px;color:var(--muted);background:#171a20;border:1px solid var(--line);padding:8px 11px;border-radius:20px}
+h1{font-size:27px;margin:8px 0 5px}p.sub{color:var(--muted);margin:0 0 20px}.card{background:rgba(21,23,29,.94);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 12px 35px #0003}
+.preview{aspect-ratio:16/9;background:#08090b;border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;color:var(--muted);text-align:center}
+.preview video{width:100%;height:100%;object-fit:contain;display:none}.preview .placeholder{padding:20px}.playbtn{position:absolute;bottom:12px;right:12px;border:0;border-radius:12px;background:#ffffff20;color:white;padding:10px 14px;display:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:13px;padding:12px 15px;font-weight:650;cursor:pointer}.btn.primary{background:var(--accent);color:#10130d;border-color:transparent}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.4;cursor:not-allowed}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.sectionhead h2{font-size:16px;margin:0}.sectionhead small{color:var(--muted)}
+.timeline{display:flex;gap:8px;overflow-x:auto;padding:5px 0 10px;min-height:76px}.clip{min-width:110px;max-width:180px;flex:1;background:linear-gradient(135deg,#343b46,#222630);border:1px solid #49505d;border-radius:12px;padding:10px;cursor:pointer}.clip.active{border:2px solid var(--accent)}.clip strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.clip span{font-size:11px;color:#b5bac5}.empty{color:var(--muted);font-size:13px;padding:16px 4px}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tool{padding:14px 8px;text-align:center;border-radius:13px;border:1px solid var(--line);background:#1b1e25;cursor:pointer}.tool b{display:block;font-size:19px;margin-bottom:5px}.tool span{font-size:11px;color:var(--muted)}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}input[type=range]{width:100%;accent-color:var(--accent)}.rangebox{margin:14px 0}.note{font-size:12px;color:var(--muted);line-height:1.5}.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#e8f7d8;color:#10130d;padding:11px 16px;border-radius:12px;font-weight:700;display:none;z-index:10;box-shadow:0 8px 25px #0007}
+.bottom{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#101116c9;backdrop-filter:blur(20px);border-top:1px solid #ffffff12;display:flex;justify-content:center;z-index:5}.nav{display:flex;gap:6px;max-width:600px;width:100%}.nav button{flex:1;border:0;background:transparent;color:var(--muted);padding:12px 5px;border-radius:14px;font-size:12px}.nav button.active{background:#ffffff12;color:var(--accent)}
+@media(min-width:700px){.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.layout .card{margin-bottom:0}.tools{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top"><div class="logo">FR<span>A</span>ME</div><div class="status">PROTOTYPE · LOCAL</div></header>
+<h1>Твой монтаж — твои правила.</h1><p class="sub">Интерактивный прототип видеоредактора FRAME</p>
+<div class="layout">
+<section>
+<div class="card">
+<div class="sectionhead"><h2>Предпросмотр</h2><small id="duration">00:00</small></div>
+<div class="preview" id="preview"><div class="placeholder" id="placeholder">Добавь видео, чтобы увидеть его здесь.<br><br><span style="color:#a7f36b">＋ Импорт медиа</span></div><video id="video" playsinline controls></video><button class="playbtn" id="play">▶ / ⏸</button></div>
+<div class="row" style="margin-top:13px"><button class="btn primary" id="import">＋ Добавить видео</button><button class="btn" id="clear">Очистить проект</button><input id="files" type="file" accept="video/*" multiple hidden></div>
+</div>
+<div class="card">
+<div class="sectionhead"><h2>Таймлайн</h2><small id="count">0 клипов</small></div>
+<div class="timeline" id="timeline"><div class="empty">Импортируй видео — клипы появятся на таймлайне.</div></div>
+<div class="rangebox"><label>Позиция просмотра</label><input id="seek" type="range" min="0" max="100" value="0" disabled></div>
+<div class="row"><button class="btn" id="split" disabled>✂ Разделить</button><button class="btn" id="delete" disabled>Удалить клип</button></div>
+</div>
+</section>
+<section>
+<div class="card">
+<div class="sectionhead"><h2>Инструменты</h2><small>выбери действие</small></div>
+<div class="tools">
+<div class="tool" id="addText"><b>T</b><span>Текст</span></div>
+<div class="tool" id="addAudio"><b>♫</b><span>Аудио</span></div>
+<div class="tool" id="speed"><b>1×</b><span>Скорость</span></div>
+<div class="tool" id="color"><b>◐</b><span>Цвет</span></div>
+</div>
+<p class="note" id="toolnote" style="margin-top:14px">Инструменты показывают интерактивность интерфейса. Это демонстрационная сборка, не полноценный рендер-движок.</p>
+</div>
+<div class="card">
+<div class="sectionhead"><h2>Экспорт</h2><small>демо-режим</small></div>
+<label>Разрешение</label><div class="row"><button class="btn preset active" data-preset="720p">720p</button><button class="btn preset" data-preset="1080p">1080p</button><button class="btn preset" data-preset="4K">4K</button></div>
+<div class="rangebox"><label>Частота кадров</label><select id="fps" style="width:100%;background:#20232b;color:white;border:1px solid #2b2e37;border-radius:10px;padding:12px"><option>30 FPS</option><option>60 FPS</option><option>24 FPS</option></select></div>
+<button class="btn primary" id="export" style="width:100%">Подготовить экспорт</button><p class="note" id="exportnote">Экспорт пока не кодирует видео — кнопка демонстрирует экран настроек.</p>
+</div>
+</section>
+</div>
+</div>
+<div class="bottom"><nav class="nav"><button class="active" data-nav="Монтаж">▤<br>Монтаж</button><button data-nav="Медиа">＋<br>Медиа</button><button data-nav="Экспорт">⇧<br>Экспорт</button><button data-nav="Настройки">⚙<br>Настройки</button></nav></div>
+<div class="toast" id="toast"></div>
+<script>
+(()=> {
+const $=id=>document.getElementById(id);let clips=[],selected=-1,urls=[],preset='720p';
+function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2300)}
+function render(){const t=$('timeline');t.innerHTML='';if(!clips.length)t.innerHTML='<div class="empty">Импортируй видео — клипы появятся на таймлайне.</div>';clips.forEach((c,i)=>{let d=document.createElement('div');d.className='clip'+(i===selected?' active':'');d.innerHTML='<strong></strong><span></span>';d.querySelector('strong').textContent=c.name;d.querySelector('span').textContent=c.duration;d.onclick=()=>select(i);t.appendChild(d)});$('count').textContent=clips.length+' клип'+(clips.length===1?'':'ов');$('delete').disabled=selected<0;$('split').disabled=selected<0;$('seek').disabled=selected<0}
+function select(i){selected=i;const v=$('video');v.src=clips[i].url;v.style.display='block';$('placeholder').style.display='none';$('play').style.display='block';$('duration').textContent=clips[i].duration;v.load();render()}
+$('import').onclick=()=>$('files').click();$('placeholder').onclick=()=>$('files').click();
+$('files').onchange=e=>{[...e.target.files].forEach(f=>{if(!f.type.startsWith('video/'))return;let u=URL.createObjectURL(f);urls.push(u);let c={name:f.name,url:u,duration:'загрузка…',seconds:0};clips.push(c);let temp=document.createElement('video');temp.preload='metadata';temp.src=u;temp.onloadedmetadata=()=>{c.seconds=temp.duration;c.duration=fmt(temp.duration);if(selected<0)select(clips.indexOf(c));render()};});if(clips.length)toast('Видео добавлено в проект');e.target.value='';render()};
+function fmt(s){if(!isFinite(s))return'00:00';return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0')}
+$('video').ontimeupdate=()=>{let v=$('video');if(v.duration){$('seek').value=100*v.currentTime/v.duration}};
+$('seek').oninput=()=>{let v=$('video');if(v.duration)v.currentTime=v.duration*$('seek').value/100};
+$('play').onclick=()=>{$('video').paused?$('video').play():$('video').pause()};
+$('delete').onclick=()=>{if(selected<0)return;clips.splice(selected,1);selected=-1;$('video').removeAttribute('src');$('video').style.display='none';$('play').style.display='none';$('placeholder').style.display='block';render();toast('Клип удалён')};
+$('clear').onclick=()=>{clips=[];selected=-1;$('video').pause();$('video').removeAttribute('src');$('video').style.display='none';$('play').style.display='none';$('placeholder').style.display='block';render();toast('Проект очищен')};
+$('split').onclick=()=>toast('Разделение клипа — следующий этап разработки');
+$('addText').onclick=()=>{let s=prompt('Текстовый слой (демо):','Мой текст');if(s)toast('Текстовый слой «'+s.slice(0,20)+'» добавлен (демо)')};
+$('addAudio').onclick=()=>toast('Импорт аудио будет добавлен в следующем этапе');
+$('speed').onclick=()=>{let v=$('video');v.playbackRate=v.playbackRate===1?1.5:1;toast('Скорость предпросмотра: '+v.playbackRate+'×')};
+$('color').onclick=()=>{let v=$('video');v.style.filter=v.style.filter?'':'saturate(1.5) contrast(1.08)';toast('Демо цветокоррекции переключена')};
+document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{document.querySelectorAll('.preset').forEach(x=>x.classList.remove('active'));b.classList.add('active');preset=b.dataset.preset;toast('Выбрано '+preset)});
+$('export').onclick=()=>{$('exportnote').textContent='Настройки: '+preset+', '+$('fps').value+'. Реальный экспорт видео появится с подключением монтажного движка.';toast('Настройки экспорта сохранены в демо')};
+document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-nav]').forEach(x=>x.classList.remove('active'));b.classList.add('active');let n=b.dataset.nav;if(n==='Медиа')$('import').click();else if(n==='Экспорт')$('export').scrollIntoView({behavior:'smooth'});else if(n==='Настройки')toast('Настройки проекта — следующий этап');else window.scrollTo({top:0,behavior:'smooth'})});
+render();
+})();
+</script>
+</body></html>
